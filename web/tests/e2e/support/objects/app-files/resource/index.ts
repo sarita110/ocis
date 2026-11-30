@@ -100,10 +100,23 @@ export class Resource {
     await this.#page.goto(startUrl)
   }
 
-  async delete(args: Omit<po.deleteResourceArgs, 'page'>): Promise<void> {
+  async delete(
+    args: Omit<po.deleteResourceArgs, 'page'> & { navigateBack?: boolean }
+  ): Promise<void> {
+    const { navigateBack = true, ...deleteArgs } = args
     const startUrl = this.#page.url()
-    await po.deleteResource({ ...args, page: this.#page })
-    await this.#page.goto(startUrl)
+    await po.deleteResource({ ...deleteArgs, page: this.#page })
+    if (navigateBack) {
+      await this.#page.goto(startUrl)
+    }
+  }
+
+  async undoDeleteFromToast(args: Omit<po.undoDeleteArgs, 'page'>): Promise<void> {
+    await po.undoDeleteFromToast({...args, page: this.#page})
+  }
+
+  async undoDeleteWithKeyboardShortcut(args: Omit<po.undoDeleteArgs, 'page'>): Promise<void>{
+    await po.undoDeleteWithKeyboardShortcut({...args, page: this.#page})
   }
 
   async open(): Promise<void> {}

@@ -581,11 +581,13 @@ export async function userShouldNotSeeCropOptionInMarkdownEditor({
 export async function userDeletesResources({
   stepUser,
   actionType = fileAction.sideBarPanel,
-  resources
+  resources,
+  navigateBack = true
 }: {
   stepUser: string
   actionType: typeof fileAction.batchAction | typeof fileAction.sideBarPanel
   resources: { name: string; from?: string }[]
+  navigateBack?: boolean
 }): Promise<void> {
   const world = getWorld()
   const { page } = world.actorsEnvironment.getActor({ key: stepUser })
@@ -594,9 +596,56 @@ export async function userDeletesResources({
     await pageObject.delete({
       folder: resource.from === '' ? null : resource.from,
       resourcesWithInfo: [{ name: resource.name }],
-      via: actionType
+      via: actionType,
+      navigateBack: navigateBack
     })
   }
+}
+
+export async function userBatchDeletesResourcesWithoutReload({
+  stepUser,
+  resources,
+  from
+}: {
+  stepUser: string
+  resources: string[]
+  from?: string
+}): Promise<void> {
+  const world = getWorld()
+  const { page } = world.actorsEnvironment.getActor({ key: stepUser })
+  const resourceObject = new objects.applicationFiles.Resource({ page })
+  await resourceObject.delete({
+    folder: from || undefined,
+    resourcesWithInfo: resources.map((name) => ({ name })),
+    via: fileAction.batchAction,
+    navigateBack: false
+  })
+}
+
+export async function userUndoesDeleteFromToast({
+  stepUser,
+  resources
+}: {
+  stepUser: string
+  resources: string[]
+}): Promise<void> {
+  const world = getWorld()
+  const { page } = world.actorsEnvironment.getActor({ key: stepUser })
+  const resourceObject = new objects.applicationFiles.Resource({ page })
+  await resourceObject.undoDeleteFromToast({ resources })
+}
+
+export async function userUndoesDeleteWithKeyboardShortcut({
+  stepUser,
+  resources
+}: {
+  stepUser: string
+  resources: string[]
+}): Promise<void> {
+  const world = getWorld()
+  const { page } = world.actorsEnvironment.getActor({ key: stepUser })
+  const resourceObject = new objects.applicationFiles.Resource({ page })
+  await resourceObject.undoDeleteWithKeyboardShortcut({ resources })
 }
 
 export async function userShouldBeAbleToDeleteResourceFromTrashbin({

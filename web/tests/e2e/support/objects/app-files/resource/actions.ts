@@ -1931,6 +1931,51 @@ export const getTagsForResourceVisibilityInDetailsPanel = async (
 
   return true
 }
+
+export interface undoDeleteArgs {
+  page: Page
+  resources: string[]
+}
+
+const waitForRestoreResponses = (page: Page, resources: string[]): Promise<Response>[] => {
+  return resources.map(() =>
+    page.waitForResponse((resp) => resp.status() === 201 && resp.request().method() === 'MOVE')
+  )
+}
+
+export const undoDeleteFromToast = async ({ page, resources }: undoDeleteArgs): Promise<void> => {
+  const toast = page.locator(notificationMessage).first()
+  await toast.waitFor({ state: 'visible' })
+
+  await objects.a11y.Accessibility.assertNoSevereA11yViolations(
+    page,
+    ['notificationContainer'],
+    'delete success notification with Undo button'
+  )
+
+  const undoButton = toast.getByRole('button', { name: 'Undo' })
+  await expect(undoButton).toBeVisible()
+
+  await Promise.all([...waitForRestoreResponses(page, resources), undoButton.click()])
+
+  await waitForResources({ page, names: resources })
+}
+
+export const undoDeleteWithKeyboardShortcut = async ({
+  page,
+  resources
+}: undoDeleteArgs): Promise<void> => {
+  const toast = page.locator(notificationMessage).first()
+  await toast.waitFor({ state: 'visible' })
+
+  await Promise.all([
+    ...waitForRestoreResponses(page, resources),
+    page.keyboard.press('ControlOrMeta+z')
+  ])
+
+  await waitForResources({ page, names: resources })
+}
+
 export type searchFilter = 'all files' | 'current folder'
 
 export interface searchResourceGlobalSearchArgs {
